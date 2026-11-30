@@ -6,7 +6,7 @@ import PipelinePage from './pages/PipelinePage';
 import SocialPage from './pages/SocialPage';
 import InventoryPage from './pages/InventoryPage';
 import PurchasesPage from './pages/PurchasesPage';
-import PosPage from './pages/PosPage'; // <-- NUEVO
+import PosPage from './pages/PosPage';
 import { api } from './services/api';
 
 export default function App() {
@@ -18,56 +18,101 @@ export default function App() {
     let cancelled = false;
     api.get('/health').then((health) => {
       if (cancelled) return;
-      setBackendStatus(health.status === 'ok' ? 'conectado' : 'respuesta inesperada');
-      setDbStatus(health.database || 'desconocido');
-    }).catch(() => { if (!cancelled) setBackendStatus('sin conexión'); });
+      setBackendStatus(health.status === 'ok' ? 'conectado' : 'error');
+      setDbStatus(health.database || 'error');
+    }).catch(() => { if (!cancelled) { setBackendStatus('sin conexión'); setDbStatus('error'); } });
     return () => { cancelled = true; };
   }, []);
 
+  const tabs = [
+    { id: 'companies', label: 'Empresas' },
+    { id: 'customers', label: 'Clientes' },
+    { id: 'leads', label: 'Leads' },
+    { id: 'pipeline', label: 'Pipeline' },
+    { id: 'social', label: 'Redes Sociales' },
+    { id: 'inventory', label: 'Inventario' },
+    { id: 'purchases', label: 'Compras' },
+  ];
+
   return (
-    <div style={{ padding: '2rem', fontFamily: 'system-ui, sans-serif', maxWidth: 1400, margin: '0 auto' }}>
-      <h1 style={{ marginBottom: '0.25rem' }}>SPIDER</h1>
-      <p style={{ color: '#666', marginTop: 0 }}>Fase 10 — Ventas y Punto de Venta (POS)</p>
+    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      
+      {/* HEADER PRINCIPAL */}
+      <header style={{ background: '#1e293b', color: 'white', padding: '0 2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '64px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <span style={{ fontSize: '24px', fontWeight: '900', letterSpacing: '1px', color: '#60a5fa' }}>SPIDER</span>
+          <span style={{ fontSize: '12px', background: '#334155', padding: '4px 8px', borderRadius: '12px', color: '#94a3b8' }}>Fase 10 — POS</span>
+        </div>
+        
+        {/* INDICADORES DE ESTADO */}
+        <div style={{ display: 'flex', gap: '1rem', fontSize: '13px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: backendStatus === 'conectado' ? '#22c55e' : '#ef4444' }}></div>
+            <span>Backend</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: dbStatus === 'ok' ? '#22c55e' : '#ef4444' }}></div>
+            <span>Base de Datos</span>
+          </div>
+        </div>
+      </header>
 
-      <div style={{ background: '#f0f0f0', padding: '0.75rem 1rem', borderRadius: 6, marginBottom: '1.5rem' }}>
-        <div>Backend: <strong>{backendStatus}</strong></div>
-        <div>Base de datos: <strong>{dbStatus}</strong></div>
-      </div>
+      {/* BARRA DE NAVEGACIÓN (TABS) */}
+      <nav style={{ background: '#ffffff', borderBottom: '1px solid #e2e8f0', padding: '0 2rem', display: 'flex', gap: '0.5rem', overflowX: 'auto' }}>
+        {tabs.map(t => (
+          <button
+            key={t.id}
+            onClick={() => setTab(t.id)}
+            className="tab-button"
+            style={tabStyle(tab === t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+        
+        {/* Botón POS Destacado */}
+        <button
+          onClick={() => setTab('pos')}
+          className="tab-button"
+          style={{ 
+            ...tabStyle(tab === 'pos'), 
+            marginLeft: 'auto', // Lo empuja a la derecha
+            background: tab === 'pos' ? '#059669' : '#ecfdf5', 
+            color: tab === 'pos' ? 'white' : '#059669',
+            fontWeight: 'bold',
+            borderBottom: '3px solid transparent' 
+          }}
+        >
+          🛒 Punto de Venta
+        </button>
+      </nav>
 
-      <div style={{ marginBottom: '1.25rem', borderBottom: '1px solid #ddd', flexWrap: 'wrap', display: 'flex' }}>
-        <button onClick={() => setTab('companies')} style={tabStyle(tab === 'companies')}>Empresas</button>
-        <button onClick={() => setTab('customers')} style={tabStyle(tab === 'customers')}>Clientes</button>
-        <button onClick={() => setTab('leads')} style={tabStyle(tab === 'leads')}>Leads</button>
-        <button onClick={() => setTab('pipeline')} style={tabStyle(tab === 'pipeline')}>Pipeline</button>
-        <button onClick={() => setTab('social')} style={tabStyle(tab === 'social')}>Redes Sociales</button>
-        <button onClick={() => setTab('inventory')} style={tabStyle(tab === 'inventory')}>Inventario</button>
-        <button onClick={() => setTab('purchases')} style={tabStyle(tab === 'purchases')}>Compras</button>
-        <button onClick={() => setTab('pos')} style={{ ...tabStyle(tab === 'pos'), background: tab === 'pos' ? '#198754' : '#e6f4ea', color: tab === 'pos' ? 'white' : '#198754', fontWeight: 'bold' }}>🛒 Punto de Venta</button>
-      </div>
-
-      {tab === 'companies' && <CompaniesPage />}
-      {tab === 'customers' && <CustomersPage />}
-      {tab === 'leads' && <LeadsPage />}
-      {tab === 'pipeline' && <PipelinePage />}
-      {tab === 'social' && <SocialPage />}
-      {tab === 'inventory' && <InventoryPage />}
-      {tab === 'purchases' && <PurchasesPage />}
-      {tab === 'pos' && <PosPage />}
+      {/* CONTENIDO PRINCIPAL */}
+      <main style={{ flex: 1, padding: '2rem', maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+        {tab === 'companies' && <CompaniesPage />}
+        {tab === 'customers' && <CustomersPage />}
+        {tab === 'leads' && <LeadsPage />}
+        {tab === 'pipeline' && <PipelinePage />}
+        {tab === 'social' && <SocialPage />}
+        {tab === 'inventory' && <InventoryPage />}
+        {tab === 'purchases' && <PurchasesPage />}
+        {tab === 'pos' && <PosPage />}
+      </main>
+      
     </div>
   );
 }
 
 function tabStyle(active) {
   return {
-    padding: '0.5rem 1rem',
+    padding: '1rem 1.25rem',
     border: 'none',
-    background: active ? '#0d6efd' : 'transparent',
-    color: active ? 'white' : '#333',
+    background: 'transparent',
+    color: active ? '#0d6efd' : '#64748b',
+    borderBottom: active ? '3px solid #0d6efd' : '3px solid transparent',
     cursor: 'pointer',
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
-    marginRight: 4,
-    fontSize: 14,
-    fontWeight: active ? 'bold' : 'normal',
+    fontSize: '14px',
+    fontWeight: active ? '600' : '500',
+    whiteSpace: 'nowrap'
   };
 }
