@@ -1,4 +1,5 @@
-const API = 'http://localhost:5000/api';
+const apiOrigin = window.SPIDER_API_ORIGIN || import.meta.env.VITE_API_ORIGIN || 'http://localhost:5000';
+const API = `${apiOrigin.replace(/\/+$/, '')}/api`;
 
 async function handle(res) {
   const text = await res.text();

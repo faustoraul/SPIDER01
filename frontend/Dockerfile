@@ -26,5 +26,7 @@ RUN apk upgrade --no-cache
 
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+COPY --chmod=755 docker/40-api-origin.sh /docker-entrypoint.d/40-api-origin.sh
+
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]
