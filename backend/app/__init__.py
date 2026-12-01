@@ -19,11 +19,11 @@ def create_app(config_object=Config):
         'http://localhost:5173',
         'http://127.0.0.1:5173',
     ]
-    allowed_origins.extend(
-        origin.strip().rstrip('/')
-        for origin in os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
-        if origin.strip()
-    )
+    allowed_origins = [
+        'http://localhost:5173',
+        'http://127.0.0.1:5173',
+        'https://spider01-frontend-sha-b30414c.onrender.com', # <-- Tu URL de Render
+    ]
     CORS(app, resources={r'/api/*': {'origins': allowed_origins}})
 
     db.init_app(app)
