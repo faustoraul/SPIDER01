@@ -15,15 +15,18 @@ def create_app(config_object=Config):
     app = Flask(__name__)
     app.config.from_object(config_object)
 
-    allowed_origins = [
-        'http://localhost:5173',
-        'http://127.0.0.1:5173',
-    ]
+    # 1. Configuración de CORS Dinámica
+    # Lee la variable del .env en Render, o usa la lista por defecto
+    env_origins = os.getenv('CORS_ALLOWED_ORIGINS', '').split(',')
     allowed_origins = [
         'http://localhost:5173',
         'http://127.0.0.1:5173',
         'https://spider01-frontend-sha-b30414c.onrender.com', # <-- Tu URL de Render
     ]
+    
+    # Agregamos los orígenes del .env (limpiamos espacios en blanco)
+    allowed_origins.extend([o.strip() for o in env_origins if o.strip()])
+
     CORS(app, resources={r'/api/*': {'origins': allowed_origins}})
 
     db.init_app(app)
