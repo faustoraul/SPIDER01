@@ -11,11 +11,12 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  build-and-push:
+  deploy-render:
+    needs: build-and-push
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
+    environment: production
+    steps:
+      # Aquí van los pasos que despliegan en Render.
 
     strategy:
       matrix:
@@ -56,3 +57,33 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy-render:
+    name: Desplegar en Render
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Solicitar despliegue del backend y del frontend
+        env:
+          BACKEND_HOOK: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+          FRONTEND_HOOK: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          : "${BACKEND_HOOK:?Falta el secreto del backend}"
+          : "${FRONTEND_HOOK:?Falta el secreto del frontend}"
+
+          image_base="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-${GITHUB_SHA:0:7}"
+
+          curl --silent --show-error --fail --max-time 30 \
+            --output /dev/null --get \
+            --data-urlencode "imgURL=${image_base}-backend:${tag}" \
+            "$BACKEND_HOOK"
+
+          curl --silent --show-error --fail --max-time 30 \
+            --output /dev/null --get \
+            --data-urlencode "imgURL=${image_base}-frontend:${tag}" \
+            "$FRONTEND_HOOK"
