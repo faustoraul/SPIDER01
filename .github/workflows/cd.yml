@@ -11,12 +11,11 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
-  deploy-render:
-    needs: build-and-push
+  build-and-push:
     runs-on: ubuntu-latest
-    environment: production
-    steps:
-      # Aquí van los pasos que despliegan en Render.
+    permissions:
+      contents: read
+      packages: write
 
     strategy:
       matrix:
